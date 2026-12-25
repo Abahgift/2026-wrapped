@@ -17,7 +17,16 @@
   --chip: #f0f0f0;
   --bubble-border: 4px solid #c2c2c2;
   --bubble-shadow: 0 5px 11px 7px #8b8b8b40;
-  --ease: cubic-bezier(.2, .75, .25, 1);
+
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-micro: cubic-bezier(0.2, 0, 0, 1);
+  --dur-enter: 260ms;
+  --dur-exit: 150ms;
+  --dur-rule: 240ms;
+  --dur-pill: 180ms;
+  --dur-micro: 150ms;
+  --dur-bubble: 320ms;
 }
 
 :root[data-theme="dark"] {
@@ -46,12 +55,17 @@ body {
   color: var(--text);
   font-family: Aileron, Arial, sans-serif;
   font-size: 15px;
-  transition: background .25s, color .25s;
+  transition: background 250ms ease, color 250ms ease;
 }
 button, a { font: inherit; color: inherit }
 button { cursor: pointer }
 
-.icon { flex: 0 0 auto; display: block; filter: brightness(0) }
+.icon {
+  flex: 0 0 auto;
+  display: block;
+  filter: brightness(0);
+  transition: filter 250ms ease, transform var(--dur-micro) var(--ease-micro), opacity var(--dur-micro) var(--ease-micro);
+}
 :root[data-theme="dark"] .icon { filter: none }
 .icon-ext { display: inline-block }
 
@@ -83,6 +97,7 @@ button { cursor: pointer }
   gap: 8px;
 }
 
+/* Segmented Sun/Moon theme toggle with GPU-composited sliding pill */
 .theme {
   position: fixed;
   right: 40px;
@@ -95,9 +110,22 @@ button { cursor: pointer }
   border: 0.5px solid var(--toggle-border);
   background: transparent;
   padding: 0;
-  transition: border-color .25s;
+  transition: border-color 250ms ease;
+}
+.theme-indicator {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 50%;
+  border-radius: 9999px;
+  background: var(--toggle-active);
+  pointer-events: none;
+  transition: transform var(--dur-pill) var(--ease-micro), background 250ms ease;
 }
 .theme button {
+  position: relative;
+  z-index: 1;
   flex: 1 0 0;
   min-width: 0;
   border: 0;
@@ -106,29 +134,56 @@ button { cursor: pointer }
   border-radius: 9999px;
   display: grid;
   place-items: center;
-  transition: background .2s var(--ease);
+  opacity: 0.68;
+  transition: opacity var(--dur-micro) var(--ease-micro);
 }
-.theme button.on { background: var(--toggle-active) }
+.theme button.on { opacity: 1 }
+@media (hover: hover) and (pointer: fine) {
+  .theme button:not(.on):hover { opacity: 1 }
+}
+.theme button:active .icon { transform: scale(0.9) }
 .theme button:focus-visible { outline-offset: -2px }
 
+/* Browse column + sliding tab indicator */
 .browse { grid-column: 1; grid-row: 2; min-width: 0 }
 .tabs {
+  position: relative;
   display: flex;
   width: max-content;
   border-bottom: 0.5px solid var(--line);
   margin: 0 0 38px 0;
+  transition: border-color 250ms ease;
 }
+.tabs-indicator {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: var(--soft);
+  transform-origin: left center;
+  pointer-events: none;
+  opacity: 0;
+  transition: transform var(--dur-pill) var(--ease-micro), opacity var(--dur-micro) ease, background 250ms ease;
+}
+.tabs-indicator.is-ready { opacity: 1 }
 .tabs button {
   position: relative;
+  z-index: 1;
   border: 0;
   background: transparent;
   padding: 6px 16px;
   color: var(--text);
   font-size: 16px;
   line-height: 24px;
-  transition: background .2s var(--ease);
+  opacity: 0.72;
+  transition: opacity var(--dur-micro) var(--ease-micro);
 }
-.tabs button.on { background: var(--soft) }
+.tabs button.on { opacity: 1 }
+@media (hover: hover) and (pointer: fine) {
+  .tabs button:not(.on):hover { opacity: 1 }
+}
+.tabs button:active { opacity: 0.6 }
 .tabs sup {
   font-size: 10.32px;
   font-weight: 600;
@@ -137,7 +192,9 @@ button { cursor: pointer }
   vertical-align: super;
 }
 
+/* Resource index + single gliding composite ink rule */
 .list {
+  position: relative;
   max-height: calc(100vh - 350px);
   overflow: auto;
   scrollbar-width: thin;
@@ -156,21 +213,46 @@ button { cursor: pointer }
   text-align: left;
   padding: 12px 12px 12px 0;
   position: relative;
+  transition: border-color 250ms ease, opacity var(--dur-micro) var(--ease-micro);
 }
-.row:last-child { border-bottom: 0.5px solid var(--line) }
-.row:after {
+.row:last-of-type { border-bottom: 0.5px solid var(--line) }
+.row::after {
   content: "";
   position: absolute;
   bottom: -0.5px;
   left: 0;
-  right: 100%;
+  right: 0;
   height: 1px;
   background: var(--text);
-  transition: right .35s var(--ease);
+  opacity: 0.32;
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+  transition: transform var(--dur-rule) var(--ease-micro), opacity var(--dur-micro) ease;
 }
-.row:hover:after, .row.selected:after { right: 0 }
-.row-title { line-height: 24px; transition: transform .25s var(--ease) }
-.row:hover .row-title, .row.selected .row-title { transform: translateX(5px) }
+@media (hover: hover) and (pointer: fine) {
+  .row:not(.selected):hover::after { transform: scaleX(1) }
+  .row:hover .row-title { transform: translateX(5px) }
+}
+.row:active { opacity: 0.72 }
+.row-title {
+  line-height: 24px;
+  transition: transform var(--dur-micro) var(--ease-micro);
+}
+.row.selected .row-title { transform: translateX(5px) }
+
+.list-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 4px;
+  height: 1px;
+  background: var(--text);
+  pointer-events: none;
+  opacity: 0;
+  transition: transform var(--dur-rule) var(--ease-enter), opacity var(--dur-micro) ease, background 250ms ease;
+}
+.list-indicator.is-ready { opacity: 1 }
 
 .chips { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap }
 .chip {
@@ -182,7 +264,7 @@ button { cursor: pointer }
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  transition: background .25s;
+  transition: background 250ms ease;
 }
 
 .incomplete {
@@ -192,6 +274,7 @@ button { cursor: pointer }
   margin-top: 14px;
 }
 
+/* Right stage + stationary 0.5px architectural frame */
 .stage {
   grid-column: 2;
   grid-row: 1 / 4;
@@ -201,7 +284,7 @@ button { cursor: pointer }
   margin: -26px -40px -32px 0;
   padding: 102px 40px 48px;
   overflow-x: clip;
-  transition: background .25s;
+  transition: background 250ms ease;
 }
 .detail-frame {
   position: sticky;
@@ -217,6 +300,7 @@ button { cursor: pointer }
   background: var(--frame-line);
   pointer-events: none;
   z-index: 1;
+  transition: background 250ms ease;
 }
 .detail-frame::before { top: 0 }
 .detail-frame::after { bottom: 0 }
@@ -227,7 +311,27 @@ button { cursor: pointer }
   border-left: 0.5px solid var(--frame-line);
   border-right: 0.5px solid var(--frame-line);
   min-width: 0;
-  transition: background .25s, border-color .25s;
+  transition: background 250ms ease, border-color 250ms ease;
+}
+
+/* Variant A — Quiet Specimen Turn inside the stationary frame */
+.plate {
+  opacity: 1;
+  transform: translateY(0);
+}
+.plate.is-exit {
+  animation: plate-exit var(--dur-exit) var(--ease-exit) both;
+}
+.plate.is-enter {
+  animation: plate-enter var(--dur-enter) var(--ease-enter) both;
+}
+@keyframes plate-exit {
+  from { opacity: 1; transform: translateY(0) }
+  to { opacity: 0; transform: translateY(-4px) }
+}
+@keyframes plate-enter {
+  from { opacity: 0; transform: translateY(6px) }
+  to { opacity: 1; transform: translateY(0) }
 }
 
 .media {
@@ -239,9 +343,22 @@ button { cursor: pointer }
   background: var(--soft);
   display: grid;
   place-items: center;
+  transition: background 250ms ease;
 }
 .media img { width: 100%; height: 100%; object-fit: cover }
-.media iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0 }
+.media iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  animation: iframe-in 220ms var(--ease-enter) both;
+}
+@keyframes iframe-in {
+  from { opacity: 0 }
+  to { opacity: 1 }
+}
+
 .fallback {
   width: 100%;
   height: 100%;
@@ -266,9 +383,12 @@ button { cursor: pointer }
   color: white;
   font-size: 20px;
   padding-left: 5px;
-  transition: transform .25s var(--ease);
+  transition: transform var(--dur-micro) var(--ease-micro), background var(--dur-micro) ease;
 }
-.play:hover { transform: scale(1.08) }
+@media (hover: hover) and (pointer: fine) {
+  .play:hover { transform: scale(1.06); background: #101010d9 }
+}
+.play:active { transform: scale(0.95) }
 
 .detail-title {
   display: flex;
@@ -287,6 +407,10 @@ button { cursor: pointer }
   gap: 8px;
 }
 .detail-title a:hover, .watch:hover { text-decoration: underline; text-underline-offset: 4px }
+@media (hover: hover) and (pointer: fine) {
+  .detail-title a:hover .icon-ext,
+  .watch:hover .icon-ext { transform: translate(2px, -2px) }
+}
 
 .meta { margin: 0 }
 .meta > div {
@@ -295,6 +419,7 @@ button { cursor: pointer }
   gap: 25px;
   padding: 8px 0;
   border-bottom: 0.5px solid var(--meta-line);
+  transition: border-color 250ms ease;
 }
 .meta dt { font-size: 15px; line-height: 24px }
 .meta dd {
@@ -305,6 +430,7 @@ button { cursor: pointer }
   overflow-wrap: anywhere;
 }
 .meta dd a { text-decoration: none }
+.meta dd a:hover { text-decoration: underline; text-underline-offset: 3px }
 .meta .note { display: block; border: 0; padding-bottom: 0 }
 .meta .note dt { font-weight: 600 }
 .meta .note dd {
@@ -317,62 +443,55 @@ button { cursor: pointer }
 .muted { opacity: .52 }
 .watch { margin-top: 18px }
 
+/* GPU-composited Intro Video Bubble (clip-path inset + transform, zero width/height reflow) */
 .intro {
   position: fixed;
   right: 46px;
   bottom: 40px;
-  width: 100px;
-  height: 100px;
+  width: 360px;
+  height: 246.5px;
   z-index: 5;
-  border-radius: 50%;
+  pointer-events: none;
+}
+.intro.expanded { pointer-events: auto }
+
+.intro-surface {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
   overflow: hidden;
   background: var(--text);
   color: var(--paper);
+  clip-path: inset(146.5px 0 0 260px round 50px);
   box-shadow: var(--bubble-shadow);
-  display: flex;
-  flex-direction: column;
-  transition: width .45s var(--ease), height .45s var(--ease), border-radius .45s var(--ease), transform .25s var(--ease), box-shadow .25s var(--ease);
+  transition: clip-path var(--dur-bubble) var(--ease-enter), box-shadow 250ms ease, background 250ms ease;
 }
-.intro:not(.expanded) { border: var(--bubble-border) }
-.intro:not(.expanded):hover { transform: scale(1.06) }
-.intro-poster {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: transparent;
-  color: #fff;
-  padding: 0;
-  border-radius: inherit;
-  display: grid;
-  place-items: center;
-  transition: background .25s var(--ease);
+.intro.expanded .intro-surface {
+  clip-path: inset(0 0 0 0 round 18px);
 }
-.intro-poster svg {
-  width: 28px;
-  height: 28px;
-  opacity: 0;
-  transform: scale(.85);
-  pointer-events: none;
-  transition: opacity .25s var(--ease), transform .25s var(--ease);
-  filter: drop-shadow(0 1px 4px #0006);
+.intro:not(.expanded) .intro-surface {
+  transition: clip-path 220ms var(--ease-exit), box-shadow 250ms ease, background 250ms ease;
 }
-.intro-poster:hover, .intro-poster:focus-visible { background: #0006 }
-.intro-poster:hover svg, .intro-poster:focus-visible svg { opacity: 1; transform: scale(1) }
-.intro-poster:focus-visible { outline-offset: -3px }
-.intro.expanded {
-  width: 360px;
-  height: calc(360px * 9 / 16 + 44px);
-  border-radius: 18px;
-}
+
 .intro-head {
-  flex: 0 0 44px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 44px;
   padding: 0 10px 0 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity var(--dur-exit) var(--ease-exit), transform var(--dur-exit) var(--ease-exit);
+}
+.intro.expanded .intro-head {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 200ms var(--ease-enter) 90ms, transform 200ms var(--ease-enter) 90ms;
 }
 .intro-head strong { font-size: 13px; font-weight: 600; letter-spacing: .01em }
 .intro-close {
@@ -386,24 +505,75 @@ button { cursor: pointer }
   line-height: 1;
   display: grid;
   place-items: center;
+  transition: background var(--dur-micro) ease, transform var(--dur-micro) var(--ease-micro);
 }
-.intro-close:hover { background: color-mix(in srgb, currentColor 14%, transparent) }
+@media (hover: hover) and (pointer: fine) {
+  .intro-close:hover { background: color-mix(in srgb, currentColor 14%, transparent) }
+}
+.intro-close:active { transform: scale(0.92) }
+
 .intro-video {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 360px;
+  height: 202.5px;
   display: block;
   object-fit: cover;
   background: #000;
   pointer-events: none;
+  transform-origin: right bottom;
+  transform: translateX(40px) scale(0.5);
+  transition: transform 220ms var(--ease-exit);
 }
 .intro.expanded .intro-video {
-  flex: 1 1 auto;
-  min-height: 0;
-  height: auto;
-  aspect-ratio: 16/9;
   object-fit: contain;
   pointer-events: auto;
+  transform: translateX(0) scale(1);
+  transition: transform var(--dur-bubble) var(--ease-enter);
 }
+
+/* Collapsed circular ring, shadow, hover overlay & expand reticle */
+.intro-poster {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 100px;
+  height: 100px;
+  border: var(--bubble-border);
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  box-shadow: var(--bubble-shadow);
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 180ms var(--ease-enter), transform var(--dur-micro) var(--ease-micro), background var(--dur-micro) var(--ease-micro), box-shadow 250ms ease;
+}
+.intro.expanded .intro-poster {
+  opacity: 0;
+  transform: scale(0.94);
+  pointer-events: none;
+}
+.intro-poster svg {
+  width: 28px;
+  height: 28px;
+  opacity: 0;
+  transform: scale(0.86);
+  pointer-events: none;
+  transition: opacity var(--dur-micro) var(--ease-micro), transform var(--dur-micro) var(--ease-micro);
+  filter: drop-shadow(0 1px 4px #0006);
+}
+@media (hover: hover) and (pointer: fine) {
+  .intro-poster:hover { background: #0006; transform: scale(1.04) }
+  .intro-poster:hover svg { opacity: 1; transform: scale(1) }
+}
+.intro-poster:active { transform: scale(0.96) }
+.intro-poster:focus-visible { outline-offset: -3px; background: #0006 }
+.intro-poster:focus-visible svg { opacity: 1; transform: scale(1) }
 
 footer {
   grid-column: 1;
@@ -415,6 +585,9 @@ footer {
 
 button:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px }
 .row:focus-visible { outline-offset: -3px }
+
+.sheet-scrim { display: none }
+.sheet-close { display: none }
 
 @media (max-width: 1100px) {
   .shell {
@@ -450,6 +623,25 @@ button:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline
   .row { min-height: 58px; align-items: flex-start }
   .chips { max-width: 43% }
   .chip { font-size: 10px; gap: 4px; padding: 6px 7px }
+  .list-indicator { right: 0 }
+
+  .sheet-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    border: 0;
+    background: #0006;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms var(--ease-exit);
+  }
+  .sheet-scrim.is-open {
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 260ms var(--ease-enter);
+  }
+
   .stage, .detail-frame { display: contents }
   .detail-frame::before, .detail-frame::after { content: none }
   .detail {
@@ -467,10 +659,20 @@ button:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline
     border-radius: 20px 20px 0 0;
     box-shadow: 0 -12px 45px #0002;
     transform: translateY(105%);
-    transition: transform .4s var(--ease);
+    transition: transform 200ms var(--ease-exit), background 250ms ease;
+    display: block;
   }
-  .detail:focus-within, .detail.mobile-open { transform: translateY(0) }
-  .detail { display: block }
+  .detail:focus-within, .detail.mobile-open {
+    transform: translateY(0);
+    transition: transform 300ms var(--ease-enter), background 250ms ease;
+  }
+  .sheet-close {
+    display: block;
+    float: right;
+    border: 0;
+    background: transparent;
+    padding: 8px 0 12px;
+  }
   .media { aspect-ratio: 16/9 }
   .detail-title {
     margin: 16px 0 8px;
@@ -481,33 +683,47 @@ button:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline
   .detail-title h2 { font-size: 18px }
   .meta > div { padding: 7px 0 }
   .meta .note dd { font-size: 13px }
-  .mobile-open { transform: translateY(0) }
+
   .intro {
     right: 18px;
     bottom: calc(18px + env(safe-area-inset-bottom));
+    width: 336px;
+    height: 233px;
+  }
+  .intro-surface {
+    border-radius: 16px;
+    clip-path: inset(163px 0 0 266px round 35px);
+  }
+  .intro.expanded .intro-surface {
+    clip-path: inset(0 0 0 0 round 16px);
+  }
+  .intro-video {
+    width: 336px;
+    height: 189px;
+    transform: translateX(29px) scale(0.38);
+  }
+  .intro.expanded .intro-video {
+    transform: translateX(0) scale(1);
+  }
+  .intro-poster {
     width: 70px;
     height: 70px;
   }
-  .intro.expanded {
-    right: 18px;
-    bottom: calc(18px + env(safe-area-inset-bottom));
-    width: min(360px, calc(100vw - 36px));
-    height: calc(min(360px, 100vw - 36px) * 9 / 16 + 44px);
-    border-radius: 16px;
+  .intro-poster svg {
+    width: 24px;
+    height: 24px;
   }
   footer { padding-top: 28px }
   .incomplete { padding-bottom: 28px }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *:before, *:after {
+  *, *::before, *::after {
     scroll-behavior: auto !important;
-    transition-duration: .01ms !important;
-    animation-duration: .01ms !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0ms !important;
+    animation-delay: 0ms !important;
   }
-}
-
-.sheet-close { display: none }
-@media (max-width: 760px) {
-  .sheet-close { display: block; float: right; border: 0; background: transparent; padding: 8px 0 12px }
 }
