@@ -6,15 +6,18 @@ type Kind = 'article' | 'video';
 
 export default function Home() {
   const [kind, setKind] = useState<Kind>('article');
+  const [query, setQuery] = useState('');
   const [selected, setSelected] = useState('high-agency');
   const [displayedId, setDisplayedId] = useState('high-agency');
   const [platePhase, setPlatePhase] = useState<'idle' | 'exit' | 'enter'>('idle');
   const [playing, setPlaying] = useState(false);
-  const [dark, setDark] = useState(false);
+  const [thumbTier, setThumbTier] = useState(0);
+  const [dark, setDark] = useState(true);
   const [bubble, setBubble] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const introRef = useRef<HTMLVideoElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const swapTimerRef = useRef<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -23,9 +26,43 @@ export default function Home() {
   const [rowRule, setRowRule] = useState<{ y: number; ready: boolean }>({ y: 0, ready: false });
   const [tabPill, setTabPill] = useState<{ x: number; w: number; ready: boolean }>({ x: 0, w: 0, ready: false });
 
-  const items = useMemo(() => resources.filter((x) => x.type === kind), [kind]);
-  const active = resources.find((x) => x.id === displayedId) ?? items[0];
+  const normalizedQuery = query.trim().toLowerCase();
+
+  const itemsByKind = useMemo(() => resources.filter((x) => x.type === kind), [kind]);
+
+  const items = useMemo(() => {
+    if (!normalizedQuery) return itemsByKind;
+    return itemsByKind.filter((x) =>
+      `${x.title} ${x.author} ${x.note} ${x.tag ?? ''}`.toLowerCase().includes(normalizedQuery)
+    );
+  }, [itemsByKind, normalizedQuery]);
+
+  const otherKind: Kind = kind === 'article' ? 'video' : 'article';
+  const otherMatches = useMemo(() => {
+    if (!normalizedQuery) return 0;
+    return resources.filter(
+      (x) =>
+        x.type === otherKind &&
+        `${x.title} ${x.author} ${x.note} ${x.tag ?? ''}`.toLowerCase().includes(normalizedQuery)
+    ).length;
+  }, [otherKind, normalizedQuery]);
+
+  const indexMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    itemsByKind.forEach((r, idx) => {
+      map[r.id] = String(idx + 1).padStart(2, '0');
+    });
+    return map;
+  }, [itemsByKind]);
+
+  const active = resources.find((x) => x.id === displayedId) ?? items[0] ?? resources[0];
   const displayedKind: Kind = active?.type ?? kind;
+  const activeIssue =
+    String(
+      resources
+        .filter((x) => x.type === displayedKind)
+        .findIndex((x) => x.id === active.id) + 1
+    ).padStart(2, '0');
 
   const prefersReducedMotion = useCallback(() => {
     return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,6 +73,7 @@ export default function Home() {
       if (!id) return;
       setSelected(id);
       setPlaying(false);
+      setThumbTier(0);
       if (id === displayedId) {
         if (swapTimerRef.current !== null) {
           window.clearTimeout(swapTimerRef.current);
@@ -67,11 +105,16 @@ export default function Home() {
     (k: Kind) => {
       if (k === kind) return;
       setKind(k);
-      const prev = resources.find((x) => x.id === selected && x.type === k);
-      const nextId = prev?.id ?? resources.find((x) => x.type === k)?.id ?? '';
-      selectResource(nextId);
+      const pool = resources.filter((x) => {
+        if (x.type !== k) return false;
+        if (!normalizedQuery) return true;
+        return `${x.title} ${x.author} ${x.note} ${x.tag ?? ''}`.toLowerCase().includes(normalizedQuery);
+      });
+      const prev = pool.find((x) => x.id === selected);
+      const nextId = prev?.id ?? pool[0]?.id ?? '';
+      if (nextId) selectResource(nextId);
     },
-    [kind, selected, selectResource]
+    [kind, normalizedQuery, selected, selectResource]
   );
 
   const openBubble = () => {
@@ -111,7 +154,7 @@ export default function Home() {
 
   useEffect(() => {
     const saved = localStorage.getItem('wrapped-theme');
-    setDark(saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+    setDark(saved !== 'light');
   }, []);
 
   useEffect(() => {
@@ -123,13 +166,24 @@ export default function Home() {
 
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (e.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+        e.preventDefault();
+        searchRef.current?.focus();
+        return;
+      }
       if (e.key === 'Escape') {
+        if (target === searchRef.current) {
+          if (query) setQuery('');
+          else searchRef.current?.blur();
+          return;
+        }
         setBubble(false);
         setMobileOpen(false);
         return;
       }
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === 'BUTTON' || tag === 'VIDEO') return;
+      if (tag === 'BUTTON' || tag === 'VIDEO' || tag === 'INPUT' || items.length === 0) return;
       const i = items.findIndex((x) => x.id === selected);
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
@@ -151,7 +205,7 @@ export default function Home() {
     };
     window.addEventListener('keydown', f);
     return () => window.removeEventListener('keydown', f);
-  }, [items, selected, selectResource]);
+  }, [items, query, selected, selectResource]);
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -226,63 +280,117 @@ export default function Home() {
       </header>
 
       <section className="browse">
-        <div className="tabs" role="tablist" aria-label="Resource type">
-          <span
-            className={`tabs-indicator ${tabPill.ready ? 'is-ready' : ''}`}
-            aria-hidden="true"
-            style={{ transform: `translateX(${tabPill.x}px) scaleX(${tabPill.w})` }}
+        <div className="browse-bar">
+          <div className="tabs" role="tablist" aria-label="Resource type">
+            <span
+              className={`tabs-indicator ${tabPill.ready ? 'is-ready' : ''}`}
+              aria-hidden="true"
+              style={{ transform: `translateX(${tabPill.x}px) scaleX(${tabPill.w})` }}
+            />
+            {(['article', 'video'] as Kind[]).map((k) => (
+              <button
+                key={k}
+                ref={(el) => {
+                  tabRefs.current[k] = el;
+                }}
+                type="button"
+                role="tab"
+                aria-selected={kind === k}
+                className={kind === k ? 'on' : ''}
+                onClick={() => chooseKind(k)}
+              >
+                {k === 'article' ? 'Articles' : 'Videos'}
+                <sup>{resources.filter((r) => r.type === k).length}</sup>
+              </button>
+            ))}
+          </div>
+          <span className="index-total">
+            {normalizedQuery ? `${items.length} / ${itemsByKind.length}` : `${resources.length} total`}
+          </span>
+        </div>
+
+        <div className="search-wrap">
+          <input
+            ref={searchRef}
+            type="search"
+            className="search-input"
+            value={query}
+            onChange={(e) => {
+              const next = e.target.value;
+              setQuery(next);
+              const q = next.trim().toLowerCase();
+              const match = itemsByKind.find((x) =>
+                !q || `${x.title} ${x.author} ${x.note} ${x.tag ?? ''}`.toLowerCase().includes(q)
+              );
+              if (match && match.id !== selected) selectResource(match.id);
+            }}
+            placeholder="Filter titles, authors, notes..."
+            aria-label="Filter resources"
           />
-          {(['article', 'video'] as Kind[]).map((k) => (
+          {query ? (
             <button
-              key={k}
-              ref={(el) => {
-                tabRefs.current[k] = el;
-              }}
               type="button"
-              role="tab"
-              aria-selected={kind === k}
-              className={kind === k ? 'on' : ''}
-              onClick={() => chooseKind(k)}
+              className="search-clear"
+              aria-label="Clear filter"
+              onClick={() => {
+                setQuery('');
+                searchRef.current?.focus();
+              }}
             >
-              {k === 'article' ? 'Articles' : 'Videos'}
-              <sup>{resources.filter((r) => r.type === k).length}</sup>
+              ×
             </button>
-          ))}
+          ) : (
+            <kbd className="search-kbd" aria-hidden="true">/</kbd>
+          )}
         </div>
 
         <div className="list" ref={listRef} role="listbox" aria-label={kind === 'article' ? 'Articles' : 'Videos'}>
-          {items.map((r) => (
-            <button
-              key={r.id}
-              ref={(el) => {
-                rowRefs.current[r.id] = el;
-              }}
-              type="button"
-              role="option"
-              aria-selected={selected === r.id}
-              className={'row ' + (selected === r.id ? 'selected' : '')}
-              onClick={() => {
-                selectResource(r.id);
-                setMobileOpen(true);
-              }}
-            >
-              <span className="row-title">{r.title}</span>
-              <span className="chips">
-                {r.author !== 'Unknown' && (
-                  <span className="chip author">
-                    <img className="icon" src="/icons/author.svg" width={17} height={17} alt="" />
-                    {r.author}
-                  </span>
-                )}
-                {r.tag && (
-                  <span className="chip tag">
-                    <img className="icon" src="/icons/tag.svg" width={17} height={17} alt="" />
-                    {r.tag}
-                  </span>
-                )}
-              </span>
-            </button>
-          ))}
+          {items.length === 0 ? (
+            <div className="empty-list">
+              <p>No matching {kind === 'article' ? 'articles' : 'videos'}.</p>
+              {otherMatches > 0 && (
+                <button type="button" className="empty-switch" onClick={() => chooseKind(otherKind)}>
+                  Show {otherMatches} matching {otherKind === 'article' ? 'articles' : 'videos'} ↗
+                </button>
+              )}
+            </div>
+          ) : (
+            items.map((r) => (
+              <button
+                key={r.id}
+                ref={(el) => {
+                  rowRefs.current[r.id] = el;
+                }}
+                type="button"
+                role="option"
+                aria-selected={selected === r.id}
+                className={'row ' + (selected === r.id ? 'selected' : '')}
+                onClick={() => {
+                  selectResource(r.id);
+                  setMobileOpen(true);
+                }}
+              >
+                <span className="row-main">
+                  <span className="row-num" aria-hidden="true">{indexMap[r.id]}</span>
+                  <span className="row-title">{r.title}</span>
+                </span>
+                <span className="chips">
+                  {r.author !== 'Unknown' && (
+                    <span className="chip author">
+                      <img className="icon" src="/icons/author.svg" width={17} height={17} alt="" />
+                      {r.author}
+                    </span>
+                  )}
+                  {r.tag && (
+                    <span className="chip tag">
+                      <img className="icon" src="/icons/tag.svg" width={17} height={17} alt="" />
+                      {r.tag}
+                    </span>
+                  )}
+                </span>
+              </button>
+            ))
+          )}
           <span
             className={`list-indicator ${rowRule.ready ? 'is-ready' : ''}`}
             aria-hidden="true"
@@ -318,12 +426,25 @@ export default function Home() {
                 ) : (
                   <>
                     {active.youtubeId ? (
-                      <img src={`https://i.ytimg.com/vi/${active.youtubeId}/hqdefault.jpg`} alt="" />
+                      <img
+                        key={active.youtubeId}
+                        src={`https://i.ytimg.com/vi/${active.youtubeId}/${thumbTier === 0 ? 'maxresdefault.jpg' : thumbTier === 1 ? 'sddefault.jpg' : 'hqdefault.jpg'}`}
+                        alt=""
+                        onError={() => setThumbTier((t) => (t < 2 ? t + 1 : t))}
+                        onLoad={(e) => {
+                          if (e.currentTarget.naturalWidth <= 120 && thumbTier < 2) {
+                            setThumbTier((t) => t + 1);
+                          }
+                        }}
+                      />
                     ) : (
                       <div className="fallback">
-                        <span>{displayedKind === 'article' ? 'READING NOTE' : 'RESOURCE'}</span>
+                        <span className="fallback-issue" aria-hidden="true">{activeIssue}</span>
+                        <span className="fallback-domain">
+                          {active.url ? host(active.url) : displayedKind === 'article' ? 'READING NOTE' : 'RESOURCE'}
+                        </span>
                         <strong>{active.title}</strong>
-                        <small>{active.author === 'Unknown' ? '' : active.author}</small>
+                        <small>{active.author === 'Unknown' ? 'Curated note' : active.author}</small>
                       </div>
                     )}
                     {active.youtubeId && (
@@ -355,7 +476,7 @@ export default function Home() {
                   <dd>
                     {active.url ? (
                       <a href={active.url} target="_blank" rel="noreferrer">
-                        {host(active.url)}
+                        {active.displayUrl || host(active.url)}
                       </a>
                     ) : (
                       'Link to come'
