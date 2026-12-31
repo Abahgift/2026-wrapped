@@ -437,6 +437,8 @@ export default function Home() {
                           }
                         }}
                       />
+                    ) : active.thumb ? (
+                      <img key={active.id} className="article-thumb" src={active.thumb} alt={active.title} />
                     ) : (
                       <div className="fallback">
                         <span className="fallback-issue" aria-hidden="true">{activeIssue}</span>

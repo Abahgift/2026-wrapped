@@ -462,6 +462,7 @@ button { cursor: pointer }
   transition: background 250ms ease;
 }
 .media img { width: 100%; height: 100%; object-fit: cover }
+.media img.article-thumb { object-fit: cover; object-position: top left }
 .media iframe {
   position: absolute;
   inset: 0;
