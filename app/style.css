@@ -580,6 +580,21 @@ button { cursor: pointer }
 }
 .meta dd a { text-decoration: none }
 .meta dd a:hover { text-decoration: underline; text-underline-offset: 3px }
+.meta .meta-author-row { align-items: center }
+.meta-author {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.author-avatar {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
 .meta .note { display: block; border: 0; padding-bottom: 0 }
 .meta .note dt { font-weight: 600 }
 .meta .note dd {

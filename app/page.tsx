@@ -469,9 +469,20 @@ export default function Home() {
                 )}
               </div>
               <dl className="meta">
-                <div>
+                <div className="meta-author-row">
                   <dt>Author</dt>
-                  <dd>{active.author}</dd>
+                  <dd className="meta-author">
+                    {active.authorImage && (
+                      <img
+                        className="author-avatar"
+                        src={active.authorImage}
+                        alt=""
+                        width={32}
+                        height={32}
+                      />
+                    )}
+                    <span>{active.author}</span>
+                  </dd>
                 </div>
                 <div>
                   <dt>Link</dt>
