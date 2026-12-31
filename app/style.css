@@ -775,6 +775,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline
   .chips { gap: 4px }
 }
 
+@media (min-width: 761px) and (max-width: 1024px) {
+  .row .chip.author { display: none }
+}
+
 @media (max-width: 760px) {
   .shell { display: flex; flex-direction: column; padding: 24px 20px 32px; gap: 0 }
   .masthead { min-height: 180px }
@@ -825,25 +829,29 @@ button:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline
     transition: transform 200ms var(--ease-exit), background 250ms ease;
     display: block;
   }
-  .detail:focus-within, .detail.mobile-open {
+  .detail.mobile-open {
     transform: translateY(0);
     transition: transform 300ms var(--ease-enter), background 250ms ease;
   }
   .sheet-close {
     display: block;
-    float: right;
+    margin-left: auto;
+    position: relative;
+    z-index: 2;
     border: 0;
     background: transparent;
-    padding: 8px 0 12px;
+    padding: 8px 4px 12px;
   }
   .media { aspect-ratio: 16/9 }
   .detail-title {
     margin: 16px 0 8px;
     align-items: flex-start;
-    flex-direction: column;
-    gap: 7px;
+    justify-content: space-between;
+    flex-direction: row;
+    gap: 12px;
   }
-  .detail-title h2 { font-size: 18px }
+  .detail-title h2 { font-size: 18px; min-width: 0; flex: 1 1 auto }
+  .detail-title a, .detail-title .muted { flex: 0 0 auto; white-space: nowrap }
   .meta > div { padding: 7px 0 }
   .meta .note dd { font-size: 13px }
 

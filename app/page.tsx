@@ -411,7 +411,16 @@ export default function Home() {
       <section className="stage" aria-label="Resource detail panel">
         <div className="detail-frame">
           <aside className={'detail ' + (mobileOpen ? 'mobile-open' : '')} aria-label="Resource detail">
-            <button type="button" className="sheet-close" aria-label="Close details" onClick={() => setMobileOpen(false)}>
+            <button
+              type="button"
+              className="sheet-close"
+              aria-label="Close details"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                setMobileOpen(false);
+                rowRefs.current[selected]?.focus();
+              }}
+            >
               Close ×
             </button>
             <div className={`plate ${platePhase !== 'idle' ? `is-${platePhase}` : ''}`}>
