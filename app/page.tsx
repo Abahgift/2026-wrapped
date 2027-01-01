@@ -460,7 +460,9 @@ export default function Home() {
                     )}
                     {active.youtubeId && (
                       <button type="button" className="play" aria-label="Play video" onClick={() => setPlaying(true)}>
-                        ▶
+                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M6 4l15 8-15 8V4z" />
+                        </svg>
                       </button>
                     )}
                   </>

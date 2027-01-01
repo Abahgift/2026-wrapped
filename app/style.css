@@ -530,8 +530,9 @@ button { cursor: pointer }
   border-radius: 50%;
   background: #0b0c0acc;
   color: var(--accent);
-  font-size: 20px;
-  padding-left: 5px;
+  display: grid;
+  place-items: center;
+  padding-left: 3px;
   transition: transform var(--dur-micro) var(--ease-micro), background var(--dur-micro) ease;
 }
 @media (hover: hover) and (pointer: fine) {
